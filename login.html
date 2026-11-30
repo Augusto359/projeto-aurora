@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projeto Aurora | Entrar ou Cadastrar</title>
+  <title>Espaço Aurora | Entrar ou Cadastrar</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,9 +11,9 @@
   <header class="navbar">
     <div class="container nav-content">
       <a href="index.html" class="brand-area">
-        <div class="logo-placeholder" title="Logo Projeto Aurora">PA</div>
+        <div class="logo-placeholder" title="Logo Espaço Aurora">EA</div>
         <div>
-          <strong class="brand-title">Projeto Aurora</strong>
+          <strong class="brand-title">Espaço Aurora</strong>
           <span class="brand-sub">NitroNeedles • STEM Racing</span>
         </div>
       </a>
@@ -21,7 +21,8 @@
       <nav class="nav-links">
         <a href="index.html">Início</a>
         <a href="sobre.html">Sobre & Objetivos</a>
-        <a href="cursos.html">Área de Estudos</a>
+        <a href="cursos.html">Videoaulas</a>
+        <a href="materiais.html">Materiais de Estudo</a>
         <a href="depoimentos.html">Depoimentos</a>
         <button type="button" id="open-profile-btn" class="btn-nav-outline active">Entrar / Cadastrar</button>
         <a href="admin.html" class="btn-nav-admin">Painel Equipe</a>
@@ -39,8 +40,6 @@
 
   <section class="section section-alt">
     <div class="container">
-
-      <!-- CAIXA DE LOGIN E CADASTRO (QUANDO DESLOGADA) -->
       <div id="auth-tabs-box" class="auth-card">
         <div class="auth-tabs">
           <button type="button" id="tab-btn-login" class="auth-tab-btn active">Já tenho conta (Entrar)</button>
@@ -49,7 +48,6 @@
 
         <div id="auth-message" class="auth-alert hidden"></div>
 
-        <!-- ABA 1: LOGIN -->
         <form id="login-form" class="form-grid">
           <div class="form-group full-width">
             <label for="login-identifier">E-mail ou CPF *</label>
@@ -64,7 +62,6 @@
           </div>
         </form>
 
-        <!-- ABA 2: CADASTRO COMPLETO -->
         <form id="register-form" class="form-grid hidden">
           <div class="form-group full-width">
             <label for="reg-name">Nome completo (sairá no certificado) *</label>
@@ -107,7 +104,6 @@
         </form>
       </div>
 
-      <!-- PERFIL DA ALUNA LOGADA -->
       <div id="logged-profile-box" class="auth-card hidden">
         <span class="badge badge-purple">Conta Conectada</span>
         <h2 style="color: var(--brand-blue); margin: 0.4rem 0 1rem 0;">Seus Dados Cadastrados</h2>
@@ -120,21 +116,23 @@
           <div><small class="muted">Como conheceu</small><strong id="prof-source">—</strong></div>
         </div>
         <div class="hero-buttons" style="margin-top: 1.5rem;">
-          <a href="cursos.html" class="btn btn-orange">Ir para as Aulas</a>
+          <a href="cursos.html" class="btn btn-orange">Ir para Videoaulas</a>
+          <a href="materiais.html" class="btn btn-purple">Ir para Materiais</a>
           <button type="button" id="logout-btn" class="btn btn-outline-blue">Sair da Conta</button>
         </div>
       </div>
-
     </div>
   </section>
 
   <footer class="footer">
     <div class="container">
-      <p><strong>Projeto Aurora</strong> • Iniciativa Social Equipe NitroNeedles & Associação Parceira</p>
-      <p><small>Desenvolvido para capacitação feminina em STEM.</small></p>
+      <p><strong>Espaço Aurora</strong> • Iniciativa Social Equipe NitroNeedles & Associação Casa de Abigail</p>
+      <p><small>Desenvolvido para capacitação feminina em STEM e empreendedorismo.</small></p>
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>
+

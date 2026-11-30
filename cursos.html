@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projeto Aurora | Área de Estudos</title>
+  <title>Espaço Aurora | Videoaulas</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,19 +11,20 @@
   <header class="navbar">
     <div class="container nav-content">
       <a href="index.html" class="brand-area">
-        <div class="logo-placeholder" title="Logo Projeto Aurora">PA</div>
+        <div class="logo-placeholder" title="Logo Espaço Aurora">EA</div>
         <div>
-          <strong class="brand-title">Projeto Aurora</strong>
-          <span class="brand-sub">Nitroneedles • STEM Racing</span>
+          <strong class="brand-title">Espaço Aurora</strong>
+          <span class="brand-sub">NitroNeedles • STEM Racing</span>
         </div>
       </a>
 
       <nav class="nav-links">
         <a href="index.html">Início</a>
         <a href="sobre.html">Sobre & Objetivos</a>
-        <a href="cursos.html" class="active">Área de Estudos</a>
+        <a href="cursos.html" class="active">Videoaulas</a>
+        <a href="materiais.html">Materiais de Estudo</a>
         <a href="depoimentos.html">Depoimentos</a>
-        <button type="button" id="open-profile-btn" class="btn-nav-outline">Meu Perfil</button>
+        <button type="button" id="open-profile-btn" class="btn-nav-outline">Entrar / Cadastrar</button>
         <a href="admin.html" class="btn-nav-admin">Painel Equipe</a>
       </nav>
     </div>
@@ -31,16 +32,15 @@
 
   <section class="page-banner">
     <div class="container">
-      <span class="pill pill-purple">Trilha de Aprendizado</span>
-      <h1>Aulas e Materiais de Apoio</h1>
-      <p>Assista ao vídeo, leia o conteúdo escrito, responda às perguntas de fixação e marque a aula como concluída.</p>
+      <span class="pill pill-purple">Trilha em Vídeo</span>
+      <h1>Videoaulas e Fixação</h1>
+      <p>Assista aos vídeos, acompanhe o resumo da aula, responda às perguntas e marque como concluída.</p>
     </div>
   </section>
 
   <section class="section section-alt">
     <div class="container">
       <div class="lms-layout">
-        <!-- BARRA LATERAL DE MÓDULOS E PROGRESSO -->
         <aside class="course-sidebar">
           <div class="sidebar-progress">
             <div class="progress-info">
@@ -53,7 +53,7 @@
           </div>
 
           <div class="sidebar-header">
-            <h3>Módulos Publicados</h3>
+            <h3>Aulas Publicadas</h3>
             <span id="module-count-badge" class="badge badge-blue">0 aulas</span>
           </div>
 
@@ -61,14 +61,13 @@
 
           <div class="certificate-box">
             <h4>Certificado de Conclusão</h4>
-            <p>Ao concluir 100% das aulas publicadas, seu certificado é liberado automaticamente.</p>
+            <p>Ao concluir 100% das videoaulas disponíveis, seu certificado é liberado automaticamente.</p>
             <button type="button" id="sidebar-cert-btn" class="btn btn-orange full-width" disabled>
               Emitir Certificado
             </button>
           </div>
         </aside>
 
-        <!-- ÁREA PRINCIPAL DA AULA -->
         <main class="lesson-viewer">
           <div class="lesson-top">
             <div>
@@ -80,12 +79,20 @@
             </button>
           </div>
 
-          <div class="video-container">
+          <div id="video-wrapper" class="video-container">
             <iframe id="lesson-video" src="" title="Vídeo da Aula" frameborder="0" allowfullscreen></iframe>
           </div>
 
+          <div id="video-placeholder-box" class="video-placeholder-card hidden">
+            <strong>Vídeo em breve / Placeholder de Link</strong>
+            <p>O link do YouTube desta aula ainda não foi inserido. Cole a URL no <strong>Painel Equipe</strong> ou no <code>SQL Editor</code> do Supabase.</p>
+          </div>
+
           <div class="reading-card">
-            <h3>Material Escrito de Apoio</h3>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem;">
+              <h3 style="margin: 0;">Resumo da Aula</h3>
+              <a href="materiais.html" class="card-link" style="margin: 0;">Ver apostilas completas em Materiais de Estudo →</a>
+            </div>
             <div id="lesson-content" class="lesson-text"></div>
           </div>
 
@@ -114,11 +121,12 @@
 
   <footer class="footer">
     <div class="container">
-      <p><strong>Projeto Aurora</strong> • Iniciativa Social Equipe Nitroneedles & Associação Parceira</p>
-      <p><small>Desenvolvido para capacitação feminina em STEM.</small></p>
+      <p><strong>Espaço Aurora</strong> • Iniciativa Social Equipe NitroNeedles & Associação Casa de Abigail</p>
+      <p><small>Desenvolvido para capacitação feminina em STEM e empreendedorismo.</small></p>
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>

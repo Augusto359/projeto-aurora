@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projeto Aurora | Depoimentos e Sugestões</title>
+  <title>Espaço Aurora | Depoimentos e Sugestões</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,19 +11,20 @@
   <header class="navbar">
     <div class="container nav-content">
       <a href="index.html" class="brand-area">
-        <div class="logo-placeholder" title="Logo Projeto Aurora">PA</div>
+        <div class="logo-placeholder" title="Logo Espaço Aurora">EA</div>
         <div>
-          <strong class="brand-title">Projeto Aurora</strong>
-          <span class="brand-sub">Nitroneedles • STEM Racing</span>
+          <strong class="brand-title">Espaço Aurora</strong>
+          <span class="brand-sub">NitroNeedles • STEM Racing</span>
         </div>
       </a>
 
       <nav class="nav-links">
         <a href="index.html">Início</a>
         <a href="sobre.html">Sobre & Objetivos</a>
-        <a href="cursos.html">Área de Estudos</a>
+        <a href="cursos.html">Videoaulas</a>
+        <a href="materiais.html">Materiais de Estudo</a>
         <a href="depoimentos.html" class="active">Depoimentos</a>
-        <button type="button" id="open-profile-btn" class="btn-nav-outline">Meu Perfil</button>
+        <button type="button" id="open-profile-btn" class="btn-nav-outline">Entrar / Cadastrar</button>
         <a href="admin.html" class="btn-nav-admin">Painel Equipe</a>
       </nav>
     </div>
@@ -40,14 +41,34 @@
   <section class="section">
     <div class="container">
       <div class="testimonials-grid" id="testimonials-list">
-        <div class="testimonial-card">
-          <p>"As oficinas me mostraram que engenharia também é o meu lugar. A explicação é super clara e acolhedora!"</p>
-          <strong>— Aluna da 1ª Turma (Casa de Abigail)</strong>
-        </div>
-        <div class="testimonial-card">
-          <p>"Poder rever o vídeo e ler o resumo logo abaixo facilitou muito para acompanhar no meu próprio ritmo."</p>
-          <strong>— Participante Projeto Aurora</strong>
-        </div>
+        <article class="testimonial-card">
+          <p>"Há dois anos, através da Pastora Bia, conheci a Casa de Abigail, hoje Associação Casa de Abigail, que teve um papel muito importante na minha trajetória. Encontrei acolhimento e apoio, que contribuíram significativamente para o fortalecimento da minha autoestima e para o cuidado pessoal.</p>
+          <p>Também tive a oportunidade de conhecer o grupo de Cura em 12 Passos e participar do Filhas Amadas do Pai, experiências que contribuíram para meu crescimento e desenvolvimento pessoal.</p>
+          <p>Neste ano, por meio da parceria com o SESI Valinhos e o Projeto Aurora, participei de diversos workshops que ampliaram meus conhecimentos sobre empreendedorismo, abordando temas como marketing, educação financeira, sonhos e projetos. Foram aprendizados importantes que me incentivaram a continuar, acreditar no meu potencial e entender que nunca é tarde para recomeçar e florescer.</p>
+          <p>Hoje, sigo acreditando que ainda é tempo de florescer!"</p>
+          <strong>— Lea Eler da Silva Gama</strong>
+        </article>
+
+        <article class="testimonial-card">
+          <p>"O Projeto Aurora acrescentou muito à minha vida, tanto no aspecto pessoal quanto profissional. Aprendi a organizar melhor meu tempo, elaborar planilhas para administrar minhas finanças e desenvolver conhecimentos sobre empreendedorismo. Através da arteterapia, também pude vivenciar momentos de autocuidado, criatividade e autoconhecimento.</p>
+          <p>Foi um período de muito aprendizado, crescimento e desenvolvimento, que me proporcionou ferramentas importantes para a vida e me incentivou a continuar crescendo e florescendo."</p>
+          <strong>— Layana Marina Tavares Braga</strong>
+        </article>
+
+        <article class="testimonial-card">
+          <p>"Neste ano, através da Casa de Abigail, tive a oportunidade de conhecer o Projeto Aurora, desenvolvido pelo grupo de alunos do SESI Valinhos.</p>
+          <p>Foram diversos workshops que trouxeram conhecimentos sobre empreendedorismo, marketing, educação financeira, sonhos e projetos. Cada aprendizado tem me incentivado a continuar, acreditar nas minhas capacidades e entender que sempre é tempo de sonhar, planejar e avançar.</p>
+          <p>Sou imensamente grata por todas essas oportunidades e, principalmente, pelo privilégio de conhecer pessoas tão especiais que hoje fazem parte da minha história."</p>
+          <strong>— Any Cléia Alves Camargo</strong>
+        </article>
+
+        <article class="testimonial-card">
+          <p>"Conheci o trabalho terapêutico da Casa de Abigail, do qual faço parte há dois anos. Sou apaixonada pelos nossos encontros semanais. Vejo quanta transformação trazem para as mais diversas situações da vida das participantes.</p>
+          <p>Hoje estou me preparando para também vir a ser uma Facilitadora para conduzir um grupo futuramente.</p>
+          <p>Achei muito interessante a cooperação voluntária do SESI para orientar o grupo de mulheres que participa da Associação Casa de Abigail, oferecendo aulas com temas diversos. Essas aulas contribuíram para que as voluntárias realizassem suas atividades empreendedoras de forma mais efetiva e atualizada.</p>
+          <p>Parabenizo o SESI pela iniciativa, empenho e coragem que trouxe tantos bons resultados à Associação Casa de Abigail."</p>
+          <strong>— Irene Brinati</strong>
+        </article>
       </div>
 
       <div class="suggestion-box">
@@ -61,7 +82,7 @@
             <label for="fb-type">Tipo de Mensagem</label>
             <select id="fb-type">
               <option value="Depoimento">Depoimento sobre o projeto</option>
-              <option value="Sugestão">Sugestão de aula ou melhoria</option>
+              <option value="Sugestão">Sugestão de aula ou material</option>
             </select>
           </div>
           <div class="form-group full-width">
@@ -76,11 +97,12 @@
 
   <footer class="footer">
     <div class="container">
-      <p><strong>Projeto Aurora</strong> • Iniciativa Social Equipe Nitroneedles & Associação Parceira</p>
-      <p><small>Desenvolvido para capacitação feminina em STEM.</small></p>
+      <p><strong>Espaço Aurora</strong> • Iniciativa Social Equipe NitroNeedles & Associação Casa de Abigail</p>
+      <p><small>Desenvolvido para capacitação feminina em STEM e empreendedorismo.</small></p>
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
 </html>

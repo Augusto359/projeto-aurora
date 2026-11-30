@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espaço Aurora | Materiais de Estudo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="brand-area">
+        <div class="logo-placeholder" title="Logo Espaço Aurora">EA</div>
+        <div>
+          <strong class="brand-title">Espaço Aurora</strong>
+          <span class="brand-sub">NitroNeedles • STEM Racing</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html">Início</a>
+        <a href="sobre.html">Sobre & Objetivos</a>
+        <a href="cursos.html">Videoaulas</a>
+        <a href="materiais.html" class="active">Materiais de Estudo</a>
+        <a href="depoimentos.html">Depoimentos</a>
+        <button type="button" id="open-profile-btn" class="btn-nav-outline">Entrar / Cadastrar</button>
+        <a href="admin.html" class="btn-nav-admin">Painel Equipe</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-banner">
+    <div class="container">
+      <span class="pill pill-orange">Biblioteca Digital</span>
+      <h1>Materiais de Estudo e Apoio</h1>
+      <p>Leia os guias completos das oficinas, consulte conceitos-chave e acesse links complementares.</p>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="filter-bar" id="material-filters">
+        <button type="button" class="filter-btn active" data-filter="Todos">Todos os Materiais</button>
+        <button type="button" class="filter-btn" data-filter="Empreendedorismo">Empreendedorismo</button>
+        <button type="button" class="filter-btn" data-filter="Educação Financeira">Educação Financeira</button>
+        <button type="button" class="filter-btn" data-filter="Marketing">Marketing</button>
+        <button type="button" class="filter-btn" data-filter="STEM & Engenharia">STEM & Engenharia</button>
+      </div>
+
+      <div class="materials-grid" id="materials-grid"></div>
+    </div>
+  </section>
+
+  <div id="material-reader-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 720px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <span id="reader-category" class="badge badge-purple">Categoria</span>
+        <button type="button" id="close-reader-btn" class="btn btn-ghost" style="padding: 0.25rem 0.6rem;">✕ Fechar</button>
+      </div>
+      <h2 id="reader-title">Título do Material</h2>
+      <p id="reader-summary" class="muted" style="margin-bottom: 1rem;"></p>
+      <div id="reader-body" class="lesson-text" style="background: #f8fafc; padding: 1.15rem; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 1.25rem;"></div>
+      <div id="reader-link-box" class="hidden">
+        <a id="reader-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-orange full-width">
+          Abrir Arquivo / Link Complementar
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p><strong>Espaço Aurora</strong> • Iniciativa Social Equipe NitroNeedles & Associação Casa de Abigail</p>
+      <p><small>Desenvolvido para capacitação feminina em STEM e empreendedorismo.</small></p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js"></script>
+</body>
+</html>

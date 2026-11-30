@@ -1,56 +1,19 @@
-const DEFAULT_LESSONS = [
-  {
-    id: 'aula-1',
-    title: 'Aula 01: Bem-vindas ao Projeto Aurora & STEM Racing',
-    category: 'Introdução',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    content: `Nesta primeira aula, apresentamos a missão do Projeto Aurora em parceria com a Equipe NitroNeedles e nossa associação parceira.\n\nO que você vai aprender:\n1. Como funciona o desafio STEM Racing e o papel da engenharia aplicada.\n2. Por que o protagonismo feminino transforma equipes de tecnologia.\n3. Como utilizar esta plataforma para acompanhar seu progresso e tirar dúvidas.\n\nDica: Ao terminar de ler, responda às duas perguntas abaixo para registrar seu entendimento!`,
-    questions: [
-      'Qual foi o ponto que mais chamou sua atenção sobre o Projeto Aurora?',
-      'Você já teve contato com algum projeto de ciência ou engenharia antes? Ficou alguma dúvida?'
-    ]
-  },
-  {
-    id: 'aula-2',
-    title: 'Aula 02: Fundamentos de Aerodinâmica e Design',
-    category: 'Engenharia & Design',
-    videoUrl: 'https://www.youtube.com/embed/ysz5S6PUM-U',
-    content: `A aerodinâmica estuda como o ar interage com objetos em movimento. Nos carros em miniatura do STEM Racing, reduzir o arrasto (resistência do ar) faz toda a diferença na velocidade final.\n\nConceitos-chave:\n• Arrasto Aerodinâmico: força que puxa o carro para trás.\n• Fluxo Laminar: quando o ar desliza suavemente pela carroceria.\n• Prototipagem: testar formas antes da fabricação final.`,
-    questions: [
-      'Com suas palavras, o que é o arrasto aerodinâmico?',
-      'Qual parte do conteúdo desta aula você gostaria de ver na prática em uma oficina?'
-    ]
-  }
-];
+const SUPABASE_URL = 'https://mnafzxskxnaadihumwlf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_sZ64nO3c-xBjBY9O2muc2g_iLuXUuXQ';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let state = {
-  users: JSON.parse(localStorage.getItem('aurora_users')) || [],
+  users: [],
   currentUser: JSON.parse(localStorage.getItem('aurora_current_user')) || null,
-  lessons: JSON.parse(localStorage.getItem('aurora_lessons')) || DEFAULT_LESSONS,
-  completedMap: JSON.parse(localStorage.getItem('aurora_completed_map')) || {},
-  comments: JSON.parse(localStorage.getItem('aurora_comments')) || {},
-  quizAnswers: JSON.parse(localStorage.getItem('aurora_quiz')) || [],
-  testimonials: JSON.parse(localStorage.getItem('aurora_testimonials')) || [],
-  activeLessonId: null
+  lessons: [],
+  materials: [],
+  completedIds: [],
+  comments: [],
+  quizAnswers: [],
+  testimonials: [],
+  activeLessonId: null,
+  activeMaterialFilter: 'Todos'
 };
-
-function saveState() {
-  localStorage.setItem('aurora_users', JSON.stringify(state.users));
-  localStorage.setItem('aurora_current_user', JSON.stringify(state.currentUser));
-  localStorage.setItem('aurora_lessons', JSON.stringify(state.lessons));
-  localStorage.setItem('aurora_completed_map', JSON.stringify(state.completedMap));
-  localStorage.setItem('aurora_comments', JSON.stringify(state.comments));
-  localStorage.setItem('aurora_quiz', JSON.stringify(state.quizAnswers));
-  localStorage.setItem('aurora_testimonials', JSON.stringify(state.testimonials));
-}
-
-function getUserKey() {
-  return state.currentUser ? state.currentUser.email : 'guest';
-}
-
-function getCompletedIds() {
-  return state.completedMap[getUserKey()] || [];
-}
 
 function maskCPF(value) {
   return value
@@ -61,12 +24,47 @@ function maskCPF(value) {
     .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 }
 
+function isPlaceholderVideo(url) {
+  return !url || url.includes('COLE_AQUI') || (!url.startsWith('http://') && !url.startsWith('https://'));
+}
+
 function formatYouTubeUrl(url) {
-  if (!url) return '';
+  if (isPlaceholderVideo(url)) return '';
   if (url.includes('/embed/')) return url;
   const regExp = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/;
   const match = url.match(regExp);
   return match && match[1] ? `https://www.youtube.com/embed/${match[1]}` : url;
+}
+
+async function loadCloudData() {
+  const [resLessons, resMats, resFeedbacks, resComments] = await Promise.all([
+    db.from('lessons').select('*').order('created_at', { ascending: true }),
+    db.from('materials').select('*').order('created_at', { ascending: true }),
+    db.from('feedbacks').select('*').order('created_at', { ascending: true }),
+    db.from('comments').select('*').order('created_at', { ascending: true })
+  ]);
+
+  if (resLessons.data) state.lessons = resLessons.data;
+  if (resMats.data) state.materials = resMats.data;
+  if (resFeedbacks.data) state.testimonials = resFeedbacks.data;
+  if (resComments.data) state.comments = resComments.data;
+
+  if (state.currentUser) {
+    const { data: progData } = await db
+      .from('progress')
+      .select('lesson_id')
+      .eq('user_email', state.currentUser.email);
+    if (progData) state.completedIds = progData.map(p => p.lesson_id);
+  }
+
+  if (sessionStorage.getItem('aurora_admin_unlocked') === 'true') {
+    const [resUsers, resQuiz] = await Promise.all([
+      db.from('students').select('*').order('created_at', { ascending: false }),
+      db.from('quiz_answers').select('*').order('created_at', { ascending: false })
+    ]);
+    if (resUsers.data) state.users = resUsers.data;
+    if (resQuiz.data) state.quizAnswers = resQuiz.data;
+  }
 }
 
 function setupMobileNavbar() {
@@ -87,12 +85,9 @@ function setupMobileNavbar() {
 
   const authBtn = document.getElementById('open-profile-btn');
   if (authBtn) {
-    if (state.currentUser) {
-      const firstName = state.currentUser.name.split(' ')[0];
-      authBtn.textContent = `Olá, ${firstName}`;
-    } else {
-      authBtn.textContent = 'Entrar / Cadastrar';
-    }
+    authBtn.textContent = state.currentUser
+      ? `Olá, ${state.currentUser.name.split(' ')[0]}`
+      : 'Entrar / Cadastrar';
     authBtn.addEventListener('click', () => {
       window.location.href = 'login.html';
     });
@@ -104,11 +99,7 @@ function injectCertificateModal() {
       <div class="certificate-sheet" id="certificate-print-area">
         <div class="cert-border">
           <div class="cert-logos">
-            <span>PROJETO AURORA</span>
-            <span>•</span>
-            <span>EQUIPE NITRONEEDLES</span>
-            <span>•</span>
-            <span>ASSOCIAÇÃO PARCEIRA</span>
+            <span>ESPAÇO AURORA</span><span>•</span><span>EQUIPE NITRONEEDLES</span><span>•</span><span>ASSOCIAÇÃO CASA DE ABIGAIL</span>
           </div>
           <p class="cert-kicker">CERTIFICADO DE CONCLUSÃO</p>
           <h2>Certificamos que</h2>
@@ -116,11 +107,11 @@ function injectCertificateModal() {
           <p id="cert-student-cpf" style="font-weight: 700; color: var(--brand-blue); margin-bottom: 0.5rem;"></p>
           <p class="cert-body">
             concluiu com êxito todas as aulas e atividades formativas disponíveis na trilha educacional do
-            <strong>Projeto Aurora — Ciência, Tecnologia e STEM Racing</strong>.
+            <strong>Espaço Aurora — Ciência, Empreendedorismo e STEM Racing</strong>.
           </p>
           <p id="cert-date" class="cert-date"></p>
           <div class="cert-signatures">
-            <div><div class="sig-line"></div><span>Coordenação Projeto Aurora</span></div>
+            <div><div class="sig-line"></div><span>Coordenação Espaço Aurora</span></div>
             <div><div class="sig-line"></div><span>Equipe NitroNeedles</span></div>
           </div>
         </div>
@@ -134,21 +125,27 @@ function injectCertificateModal() {
   document.body.insertAdjacentHTML('beforeend', certHTML);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   setupMobileNavbar();
   injectCertificateModal();
+  await loadCloudData();
 
-  if (state.lessons.length > 0) {
+  if (state.lessons.length > 0 && !state.activeLessonId) {
     state.activeLessonId = state.lessons[0].id;
   }
 
+  renderAll();
+  setupGlobalEvents();
+});
+
+function renderAll() {
   updateGreetingAndProgress();
   renderLoginPage();
   renderCursosPage();
+  renderMaterialsPage();
   renderTestimonialsPage();
   renderAdminPage();
-  setupGlobalEvents();
-});
+}
 
 function updateGreetingAndProgress() {
   const greetingEl = document.getElementById('student-greeting');
@@ -158,9 +155,8 @@ function updateGreetingAndProgress() {
       : 'Faça login ou cadastre-se para salvar seu progresso e emitir seu certificado ao final.';
   }
 
-  const completedIds = getCompletedIds();
   const total = state.lessons.length;
-  const doneCount = completedIds.filter(id => state.lessons.some(l => l.id === id)).length;
+  const doneCount = state.completedIds.filter(id => state.lessons.some(l => l.id === id)).length;
   const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
 
   const textEl = document.getElementById('progress-text');
@@ -186,6 +182,120 @@ function updateGreetingAndProgress() {
   if (sideCertBtn) sideCertBtn.disabled = !isAllDone;
 }
 
+function renderCursosPage() {
+  const listEl = document.getElementById('lesson-list');
+  if (!listEl) return;
+
+  listEl.innerHTML = '';
+  state.lessons.forEach((lesson) => {
+    const isDone = state.completedIds.includes(lesson.id);
+    const isActive = lesson.id === state.activeLessonId;
+
+    const item = document.createElement('div');
+    item.className = `lesson-item ${isActive ? 'active' : ''}`;
+    item.innerHTML = `<span>${lesson.title}</span><span class="status-dot ${isDone ? 'done' : ''}"></span>`;
+    item.addEventListener('click', () => {
+      state.activeLessonId = lesson.id;
+      renderCursosPage();
+      if (window.innerWidth <= 860) {
+        document.querySelector('.lesson-viewer')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+    listEl.appendChild(item);
+  });
+
+  const lesson = state.lessons.find(l => l.id === state.activeLessonId);
+  if (!lesson) return;
+
+  document.getElementById('lesson-category').textContent = lesson.category;
+  document.getElementById('lesson-title').textContent = lesson.title;
+  document.getElementById('lesson-content').textContent = lesson.content;
+
+  const videoWrapper = document.getElementById('video-wrapper');
+  const placeholderBox = document.getElementById('video-placeholder-box');
+  const iframe = document.getElementById('lesson-video');
+
+  if (isPlaceholderVideo(lesson.video_url)) {
+    videoWrapper.classList.add('hidden');
+    placeholderBox.classList.remove('hidden');
+    iframe.src = '';
+  } else {
+    videoWrapper.classList.remove('hidden');
+    placeholderBox.classList.add('hidden');
+    iframe.src = formatYouTubeUrl(lesson.video_url);
+  }
+
+  const completeBtn = document.getElementById('mark-complete-btn');
+  const isDone = state.completedIds.includes(lesson.id);
+  completeBtn.textContent = isDone ? '✓ Aula Concluída' : 'Marcar como Concluída';
+  completeBtn.classList.toggle('completed', isDone);
+
+  const quizContainer = document.getElementById('quiz-questions-container');
+  quizContainer.innerHTML = '';
+  (lesson.questions || []).forEach((q, idx) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-question-item';
+    div.innerHTML = `<label>${idx + 1}. ${q}</label><input type="text" required placeholder="Sua resposta ou dúvida...">`;
+    quizContainer.appendChild(div);
+  });
+
+  const commentsList = document.getElementById('comments-list');
+  const lessonComments = state.comments.filter(c => c.lesson_id === lesson.id);
+  commentsList.innerHTML = lessonComments.length === 0
+    ? '<p class="muted"><small>Nenhuma dúvida enviada nesta aula ainda. Seja a primeira!</small></p>'
+    : '';
+  lessonComments.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'comment-bubble';
+    div.innerHTML = `<small><strong>${c.author}</strong> • ${c.date_str}</small><p>${c.text}</p>`;
+    commentsList.appendChild(div);
+  });
+}
+function renderMaterialsPage() {
+  const grid = document.getElementById('materials-grid');
+  if (!grid) return;
+
+  const filtered = state.activeMaterialFilter === 'Todos'
+    ? state.materials
+    : state.materials.filter(m => m.category === state.activeMaterialFilter);
+
+  grid.innerHTML = filtered.length === 0
+    ? '<p class="muted">Nenhum material publicado nesta categoria ainda.</p>'
+    : '';
+
+  filtered.forEach(mat => {
+    const card = document.createElement('article');
+    card.className = 'material-card';
+    card.innerHTML = `
+      <div>
+        <span class="badge badge-purple">${mat.category}</span>
+        <h3>${mat.title}</h3>
+        <p>${mat.summary}</p>
+      </div>
+      <div class="material-actions">
+        <button type="button" class="btn btn-blue full-width">Ler Apostila Completa</button>
+      </div>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      document.getElementById('reader-category').textContent = mat.category;
+      document.getElementById('reader-title').textContent = mat.title;
+      document.getElementById('reader-summary').textContent = mat.summary;
+      document.getElementById('reader-body').textContent = mat.content;
+
+      const linkBox = document.getElementById('reader-link-box');
+      const linkEl = document.getElementById('reader-external-link');
+      if (mat.external_link && mat.external_link.startsWith('http')) {
+        linkEl.href = mat.external_link;
+        linkBox.classList.remove('hidden');
+      } else {
+        linkBox.classList.add('hidden');
+      }
+      document.getElementById('material-reader-modal').classList.remove('hidden');
+    });
+    grid.appendChild(card);
+  });
+}
+
 function renderLoginPage() {
   const tabsBox = document.getElementById('auth-tabs-box');
   const profileBox = document.getElementById('logged-profile-box');
@@ -206,74 +316,15 @@ function renderLoginPage() {
   }
 }
 
-function renderCursosPage() {
-  const listEl = document.getElementById('lesson-list');
-  if (!listEl) return;
-
-  const completedIds = getCompletedIds();
-  listEl.innerHTML = '';
-
-  state.lessons.forEach((lesson) => {
-    const isDone = completedIds.includes(lesson.id);
-    const isActive = lesson.id === state.activeLessonId;
-
-    const item = document.createElement('div');
-    item.className = `lesson-item ${isActive ? 'active' : ''}`;
-    item.innerHTML = `
-      <span>${lesson.title}</span>
-      <span class="status-dot ${isDone ? 'done' : ''}"></span>
-    `;
-    item.addEventListener('click', () => {
-      state.activeLessonId = lesson.id;
-      renderCursosPage();
-      if (window.innerWidth <= 860) {
-        document.querySelector('.lesson-viewer')?.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
-    listEl.appendChild(item);
-  });
-
-  const lesson = state.lessons.find(l => l.id === state.activeLessonId);
-  if (!lesson) return;
-
-  document.getElementById('lesson-category').textContent = lesson.category;
-  document.getElementById('lesson-title').textContent = lesson.title;
-  document.getElementById('lesson-video').src = formatYouTubeUrl(lesson.videoUrl);
-  document.getElementById('lesson-content').textContent = lesson.content;
-
-  const completeBtn = document.getElementById('mark-complete-btn');
-  const isDone = completedIds.includes(lesson.id);
-  completeBtn.textContent = isDone ? '✓ Aula Concluída' : 'Marcar como Concluída';
-  completeBtn.classList.toggle('completed', isDone);
-
-  const quizContainer = document.getElementById('quiz-questions-container');
-  quizContainer.innerHTML = '';
-  (lesson.questions || []).forEach((q, idx) => {
-    const div = document.createElement('div');
-    div.className = 'quiz-question-item';
-    div.innerHTML = `<label>${idx + 1}. ${q}</label><input type="text" required placeholder="Sua resposta ou dúvida...">`;
-    quizContainer.appendChild(div);
-  });
-
-  const commentsList = document.getElementById('comments-list');
-  const lessonComments = state.comments[lesson.id] || [];
-  commentsList.innerHTML = lessonComments.length === 0
-    ? '<p class="muted"><small>Nenhuma dúvida enviada nesta aula ainda. Seja a primeira!</small></p>'
-    : '';
-  lessonComments.forEach(c => {
-    const div = document.createElement('div');
-    div.className = 'comment-bubble';
-    div.innerHTML = `<small><strong>${c.author}</strong> • ${c.date}</small><p>${c.text}</p>`;
-    commentsList.appendChild(div);
-  });
-}
 function renderTestimonialsPage() {
   const container = document.getElementById('testimonials-list');
   if (!container) return;
+  container.querySelectorAll('.dynamic-item').forEach(el => el.remove());
+
   state.testimonials.forEach(t => {
     if (t.type === 'Depoimento') {
-      const card = document.createElement('div');
-      card.className = 'testimonial-card';
+      const card = document.createElement('article');
+      card.className = 'testimonial-card dynamic-item';
       card.innerHTML = `<p>"${t.message}"</p><strong>— ${t.name}</strong>`;
       container.appendChild(card);
     }
@@ -296,19 +347,37 @@ function renderAdminPage() {
     const row = document.createElement('div');
     row.className = 'admin-row';
     row.innerHTML = `<span><strong>${lesson.title}</strong> (${lesson.category})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
-    row.querySelector('button').addEventListener('click', () => {
-      if (confirm(`Remover "${lesson.title}"?`)) {
-        state.lessons = state.lessons.filter(l => l.id !== lesson.id);
-        saveState();
-        renderAdminPage();
+    row.querySelector('button').addEventListener('click', async () => {
+      if (confirm(`Remover "${lesson.title}" do site para todos?`)) {
+        await db.from('lessons').delete().eq('id', lesson.id);
+        await loadCloudData();
+        renderAll();
       }
     });
     lessonsAdmin.appendChild(row);
   });
 
+  const matsAdmin = document.getElementById('admin-materials-list');
+  if (matsAdmin) {
+    matsAdmin.innerHTML = '';
+    state.materials.forEach(mat => {
+      const row = document.createElement('div');
+      row.className = 'admin-row';
+      row.innerHTML = `<span><strong>${mat.title}</strong> (${mat.category})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
+      row.querySelector('button').addEventListener('click', async () => {
+        if (confirm(`Remover material "${mat.title}"?`)) {
+          await db.from('materials').delete().eq('id', mat.id);
+          await loadCloudData();
+          renderAll();
+        }
+      });
+      matsAdmin.appendChild(row);
+    });
+  }
+
   const visitorsAdmin = document.getElementById('admin-visitors-list');
   visitorsAdmin.innerHTML = state.users.length === 0 ? '<small class="muted">Nenhuma aluna cadastrada ainda.</small>' : '';
-  state.users.slice().reverse().forEach(u => {
+  state.users.forEach(u => {
     const row = document.createElement('div');
     row.className = 'admin-row';
     row.style.flexDirection = 'column';
@@ -319,26 +388,37 @@ function renderAdminPage() {
 
   const respAdmin = document.getElementById('admin-responses-list');
   respAdmin.innerHTML = state.quizAnswers.length === 0 ? '<small class="muted">Nenhuma resposta registrada ainda.</small>' : '';
-  state.quizAnswers.slice().reverse().forEach(entry => {
+  state.quizAnswers.forEach(entry => {
     const row = document.createElement('div');
     row.className = 'admin-row';
     row.style.flexDirection = 'column';
     row.style.alignItems = 'flex-start';
-    row.innerHTML = `<strong>${entry.student} — ${entry.lessonTitle}</strong><small>${entry.answers.join(' | ')}</small>`;
+    row.innerHTML = `<strong>${entry.student} — ${entry.lesson_title}</strong><small>${(entry.answers || []).join(' | ')}</small>`;
     respAdmin.appendChild(row);
   });
 }
 
-function showAuthAlert(msg, isSuccess = false) {
+function showAuthAlert(msg) {
   const box = document.getElementById('auth-message');
   if (!box) return;
   box.textContent = msg;
-  box.classList.remove('hidden', 'success');
-  if (isSuccess) box.classList.add('success');
+  box.classList.remove('hidden');
 }
 
 function setupGlobalEvents() {
-  // Abas Login / Cadastro
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeMaterialFilter = btn.dataset.filter;
+      renderMaterialsPage();
+    });
+  });
+
+  document.getElementById('close-reader-btn')?.addEventListener('click', () => {
+    document.getElementById('material-reader-modal').classList.add('hidden');
+  });
+
   const tabLogin = document.getElementById('tab-btn-login');
   const tabReg = document.getElementById('tab-btn-register');
   const formLogin = document.getElementById('login-form');
@@ -349,7 +429,6 @@ function setupGlobalEvents() {
     tabReg.classList.remove('active');
     formLogin.classList.remove('hidden');
     formReg.classList.add('hidden');
-    document.getElementById('auth-message').classList.add('hidden');
   });
 
   tabReg?.addEventListener('click', () => {
@@ -357,27 +436,17 @@ function setupGlobalEvents() {
     tabLogin.classList.remove('active');
     formReg.classList.remove('hidden');
     formLogin.classList.add('hidden');
-    document.getElementById('auth-message').classList.add('hidden');
   });
 
-  // Máscara de CPF no cadastro
   document.getElementById('reg-cpf')?.addEventListener('input', (e) => {
     e.target.value = maskCPF(e.target.value);
   });
 
-  // Envio de Cadastro
-  formReg?.addEventListener('submit', (e) => {
+  formReg?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const cpfRaw = document.getElementById('reg-cpf').value.replace(/\D/g, '');
     if (cpfRaw.length !== 11) {
       showAuthAlert('Digite um CPF válido com 11 números.');
-      return;
-    }
-
-    const email = document.getElementById('reg-email').value.trim().toLowerCase();
-    const exists = state.users.some(u => u.email === email || u.cpf.replace(/\D/g, '') === cpfRaw);
-    if (exists) {
-      showAuthAlert('Já existe uma conta cadastrada com este E-mail ou CPF. Use a aba Entrar.');
       return;
     }
 
@@ -386,47 +455,50 @@ function setupGlobalEvents() {
       cpf: maskCPF(cpfRaw),
       birth: document.getElementById('reg-birth').value,
       city: document.getElementById('reg-city').value.trim(),
-      email,
+      email: document.getElementById('reg-email').value.trim().toLowerCase(),
       source: document.getElementById('reg-source').value,
       password: document.getElementById('reg-password').value
     };
 
-    state.users.push(newUser);
-    state.currentUser = newUser;
-    saveState();
-    window.location.href = 'cursos.html';
-  });
-
-  // Envio de Login
-  formLogin?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const idInput = document.getElementById('login-identifier').value.trim().toLowerCase();
-    const idDigits = idInput.replace(/\D/g, '');
-    const pass = document.getElementById('login-password').value;
-
-    const found = state.users.find(u =>
-      (u.email === idInput || (idDigits.length === 11 && u.cpf.replace(/\D/g, '') === idDigits)) &&
-      u.password === pass
-    );
-
-    if (!found) {
-      showAuthAlert('E-mail/CPF ou senha incorretos. Se for seu primeiro acesso, clique em "Primeiro Acesso (Cadastrar)".');
+    const { data, error } = await db.from('students').insert([newUser]).select().single();
+    if (error) {
+      showAuthAlert('E-mail ou CPF já cadastrado no sistema.');
       return;
     }
 
-    state.currentUser = found;
-    saveState();
+    state.currentUser = data;
+    localStorage.setItem('aurora_current_user', JSON.stringify(data));
     window.location.href = 'cursos.html';
   });
 
-  // Logout
+  formLogin?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const idInput = document.getElementById('login-identifier').value.trim().toLowerCase();
+    const cpfFormatted = maskCPF(idInput);
+    const pass = document.getElementById('login-password').value;
+
+    const { data } = await db
+      .from('students')
+      .select('*')
+      .or(`email.eq.${idInput},cpf.eq.${cpfFormatted}`)
+      .eq('password', pass)
+      .maybeSingle();
+
+    if (!data) {
+      showAuthAlert('E-mail/CPF ou senha incorretos.');
+      return;
+    }
+
+    state.currentUser = data;
+    localStorage.setItem('aurora_current_user', JSON.stringify(data));
+    window.location.href = 'cursos.html';
+  });
+
   document.getElementById('logout-btn')?.addEventListener('click', () => {
-    state.currentUser = null;
-    saveState();
+    localStorage.removeItem('aurora_current_user');
     window.location.reload();
   });
 
-  // Certificado com Nome e CPF
   const openCert = () => {
     if (!state.currentUser) {
       alert('Faça login ou cadastre seu nome e CPF antes de emitir o certificado.');
@@ -444,85 +516,73 @@ function setupGlobalEvents() {
     document.getElementById('certificate-modal').classList.add('hidden');
   });
 
-  // Marcar aula como concluída
-  document.getElementById('mark-complete-btn')?.addEventListener('click', () => {
+  document.getElementById('mark-complete-btn')?.addEventListener('click', async () => {
     if (!state.currentUser) {
       alert('Entre na sua conta ou faça um cadastro rápido para salvar seu progresso!');
       window.location.href = 'login.html';
       return;
     }
     if (!state.activeLessonId) return;
-    const key = getUserKey();
-    if (!state.completedMap[key]) state.completedMap[key] = [];
-    const idx = state.completedMap[key].indexOf(state.activeLessonId);
-    if (idx === -1) state.completedMap[key].push(state.activeLessonId);
-    else state.completedMap[key].splice(idx, 1);
-    saveState();
-    renderCursosPage();
-    updateGreetingAndProgress();
+    const isDone = state.completedIds.includes(state.activeLessonId);
+    if (isDone) {
+      await db.from('progress').delete().eq('user_email', state.currentUser.email).eq('lesson_id', state.activeLessonId);
+    } else {
+      await db.from('progress').insert([{ user_email: state.currentUser.email, lesson_id: state.activeLessonId }]);
+    }
+    await loadCloudData();
+    renderAll();
   });
 
-  // Perguntas de fixação
-  document.getElementById('lesson-quiz-form')?.addEventListener('submit', (e) => {
+  document.getElementById('lesson-quiz-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const lesson = state.lessons.find(l => l.id === state.activeLessonId);
     if (!lesson) return;
     const answers = Array.from(e.target.querySelectorAll('input')).map(i => i.value.trim());
-    state.quizAnswers.push({
+    await db.from('quiz_answers').insert([{
       student: state.currentUser ? `${state.currentUser.name} (${state.currentUser.cpf})` : 'Visitante',
-      lessonTitle: lesson.title,
+      lesson_title: lesson.title,
       answers
-    });
-    saveState();
+    }]);
     e.target.reset();
     const msg = document.getElementById('quiz-feedback-msg');
-    msg.textContent = 'Respostas enviadas para a equipe!';
+    msg.textContent = 'Respostas salvas e enviadas para a equipe!';
     setTimeout(() => (msg.textContent = ''), 4000);
   });
 
-  // Comentários / Dúvidas
-  document.getElementById('comment-form')?.addEventListener('submit', (e) => {
+  document.getElementById('comment-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!state.activeLessonId) return;
     const input = document.getElementById('comment-input');
-    if (!state.comments[state.activeLessonId]) state.comments[state.activeLessonId] = [];
-    state.comments[state.activeLessonId].push({
+    await db.from('comments').insert([{
+      lesson_id: state.activeLessonId,
       author: state.currentUser?.name || 'Aluna Visitante',
       text: input.value.trim(),
-      date: new Date().toLocaleDateString('pt-BR')
-    });
-    saveState();
+      date_str: new Date().toLocaleDateString('pt-BR')
+    }]);
     input.value = '';
+    await loadCloudData();
     renderCursosPage();
   });
 
-  // Depoimentos
-  document.getElementById('feedback-form')?.addEventListener('submit', (e) => {
+  document.getElementById('feedback-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const item = {
+    const type = document.getElementById('fb-type').value;
+    await db.from('feedbacks').insert([{
       name: document.getElementById('fb-name').value.trim(),
-      type: document.getElementById('fb-type').value,
+      type,
       message: document.getElementById('fb-msg').value.trim()
-    };
-    state.testimonials.push(item);
-    saveState();
-    if (item.type === 'Depoimento') {
-      const container = document.getElementById('testimonials-list');
-      const card = document.createElement('div');
-      card.className = 'testimonial-card';
-      card.innerHTML = `<p>"${item.message}"</p><strong>— ${item.name}</strong>`;
-      container.appendChild(card);
-    } else {
-      alert('Sugestão registrada com sucesso para a equipe!');
-    }
+    }]);
     e.target.reset();
+    await loadCloudData();
+    renderTestimonialsPage();
+    alert(type === 'Depoimento' ? 'Depoimento publicado no site para todos!' : 'Sugestão enviada para a equipe!');
   });
 
-  // Admin
-  document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+  document.getElementById('admin-login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (document.getElementById('admin-pin-input').value === 'aurora2026') {
       sessionStorage.setItem('aurora_admin_unlocked', 'true');
+      await loadCloudData();
       renderAdminPage();
     } else {
       alert('Senha incorreta.');
@@ -534,21 +594,37 @@ function setupGlobalEvents() {
     location.reload();
   });
 
-  document.getElementById('new-lesson-form')?.addEventListener('submit', (e) => {
+  document.getElementById('new-lesson-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const q1 = document.getElementById('adm-q1').value.trim();
     const q2 = document.getElementById('adm-q2').value.trim();
-    state.lessons.push({
-      id: 'aula-' + Date.now(),
+    await db.from('lessons').insert([{
       title: document.getElementById('adm-title').value.trim(),
       category: document.getElementById('adm-cat').value.trim(),
-      videoUrl: document.getElementById('adm-video').value.trim(),
+      video_url: document.getElementById('adm-video').value.trim(),
       content: document.getElementById('adm-text').value.trim(),
       questions: q2 ? [q1, q2] : [q1]
-    });
-    saveState();
+    }]);
     e.target.reset();
-    renderAdminPage();
-    alert('Nova aula publicada com sucesso!');
+    await loadCloudData();
+    renderAll();
+    alert('Nova videoaula publicada na nuvem para todos!');
+  });
+
+  document.getElementById('new-material-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await db.from('materials').insert([{
+      title: document.getElementById('mat-title').value.trim(),
+      category: document.getElementById('mat-cat').value,
+      external_link: document.getElementById('mat-link').value.trim(),
+      summary: document.getElementById('mat-summary').value.trim(),
+      content: document.getElementById('mat-content').value.trim()
+    }]);
+    e.target.reset();
+    await loadCloudData();
+    renderAll();
+    alert('Novo material publicado na nuvem para todos!');
   });
 }
+
+
