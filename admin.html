@@ -42,10 +42,14 @@
     <div class="container">
       <div id="admin-login-box" class="admin-login-card">
         <h3>Acesso Restrito à Equipe</h3>
-        <p class="muted">Digite a senha administrativa para publicar ou remover conteúdos.</p>
+        <p class="muted">Entre com o e-mail e a senha cadastrados da coordenação.</p>
         <form id="admin-login-form" style="margin-top: 1rem;">
           <div class="form-group">
-            <label for="admin-pin-input">Senha da Equipe (padrão: aurora2026)</label>
+            <label for="admin-email-input">E-mail da Equipe</label>
+            <input type="email" id="admin-email-input" required placeholder="equipe@exemplo.com">
+          </div>
+          <div class="form-group" style="margin-top: 0.75rem;">
+            <label for="admin-pin-input">Senha</label>
             <input type="password" id="admin-pin-input" required placeholder="Digite a senha...">
           </div>
           <button type="submit" class="btn btn-blue full-width" style="margin-top: 0.85rem;">Entrar no Painel</button>

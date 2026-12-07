@@ -12,8 +12,19 @@ let state = {
   quizAnswers: [],
   testimonials: [],
   activeLessonId: null,
-  activeMaterialFilter: 'Todos'
+  activeMaterialFilter: 'Todos',
+  isAdminAuthenticated: false
 };
+
+function escapeHTML(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function maskCPF(value) {
   return value
@@ -37,17 +48,19 @@ function formatYouTubeUrl(url) {
 }
 
 async function loadCloudData() {
-  const [resLessons, resMats, resFeedbacks, resComments] = await Promise.all([
+  const [resLessons, resMats, resFeedbacks, resComments, sessionRes] = await Promise.all([
     db.from('lessons').select('*').order('created_at', { ascending: true }),
     db.from('materials').select('*').order('created_at', { ascending: true }),
     db.from('feedbacks').select('*').order('created_at', { ascending: true }),
-    db.from('comments').select('*').order('created_at', { ascending: true })
+    db.from('comments').select('*').order('created_at', { ascending: true }),
+    db.auth.getSession()
   ]);
 
   if (resLessons.data) state.lessons = resLessons.data;
   if (resMats.data) state.materials = resMats.data;
   if (resFeedbacks.data) state.testimonials = resFeedbacks.data;
   if (resComments.data) state.comments = resComments.data;
+  state.isAdminAuthenticated = Boolean(sessionRes?.data?.session);
 
   if (state.currentUser) {
     const { data: progData } = await db
@@ -57,13 +70,16 @@ async function loadCloudData() {
     if (progData) state.completedIds = progData.map(p => p.lesson_id);
   }
 
-  if (sessionStorage.getItem('aurora_admin_unlocked') === 'true') {
+  if (state.isAdminAuthenticated) {
     const [resUsers, resQuiz] = await Promise.all([
       db.from('students').select('*').order('created_at', { ascending: false }),
       db.from('quiz_answers').select('*').order('created_at', { ascending: false })
     ]);
     if (resUsers.data) state.users = resUsers.data;
     if (resQuiz.data) state.quizAnswers = resQuiz.data;
+  } else {
+    state.users = [];
+    state.quizAnswers = [];
   }
 }
 
@@ -93,6 +109,7 @@ function setupMobileNavbar() {
     });
   }
 }
+
 function injectCertificateModal() {
   const certHTML = `
     <div id="certificate-modal" class="modal-overlay hidden">
@@ -193,7 +210,7 @@ function renderCursosPage() {
 
     const item = document.createElement('div');
     item.className = `lesson-item ${isActive ? 'active' : ''}`;
-    item.innerHTML = `<span>${lesson.title}</span><span class="status-dot ${isDone ? 'done' : ''}"></span>`;
+    item.innerHTML = `<span>${escapeHTML(lesson.title)}</span><span class="status-dot ${isDone ? 'done' : ''}"></span>`;
     item.addEventListener('click', () => {
       state.activeLessonId = lesson.id;
       renderCursosPage();
@@ -235,7 +252,7 @@ function renderCursosPage() {
   (lesson.questions || []).forEach((q, idx) => {
     const div = document.createElement('div');
     div.className = 'quiz-question-item';
-    div.innerHTML = `<label>${idx + 1}. ${q}</label><input type="text" required placeholder="Sua resposta ou dúvida...">`;
+    div.innerHTML = `<label>${idx + 1}. ${escapeHTML(q)}</label><input type="text" required placeholder="Sua resposta ou dúvida...">`;
     quizContainer.appendChild(div);
   });
 
@@ -247,7 +264,7 @@ function renderCursosPage() {
   lessonComments.forEach(c => {
     const div = document.createElement('div');
     div.className = 'comment-bubble';
-    div.innerHTML = `<small><strong>${c.author}</strong> • ${c.date_str}</small><p>${c.text}</p>`;
+    div.innerHTML = `<small><strong>${escapeHTML(c.author)}</strong> • ${escapeHTML(c.date_str)}</small><p>${escapeHTML(c.text)}</p>`;
     commentsList.appendChild(div);
   });
 }
@@ -268,9 +285,9 @@ function renderMaterialsPage() {
     card.className = 'material-card';
     card.innerHTML = `
       <div>
-        <span class="badge badge-purple">${mat.category}</span>
-        <h3>${mat.title}</h3>
-        <p>${mat.summary}</p>
+        <span class="badge badge-purple">${escapeHTML(mat.category)}</span>
+        <h3>${escapeHTML(mat.title)}</h3>
+        <p>${escapeHTML(mat.summary)}</p>
       </div>
       <div class="material-actions">
         <button type="button" class="btn btn-blue full-width">Ler Apostila Completa</button>
@@ -284,7 +301,7 @@ function renderMaterialsPage() {
 
       const linkBox = document.getElementById('reader-link-box');
       const linkEl = document.getElementById('reader-external-link');
-      if (mat.external_link && mat.external_link.startsWith('http')) {
+      if (mat.external_link && (mat.external_link.startsWith('https://') || mat.external_link.startsWith('http://'))) {
         linkEl.href = mat.external_link;
         linkBox.classList.remove('hidden');
       } else {
@@ -325,7 +342,7 @@ function renderTestimonialsPage() {
     if (t.type === 'Depoimento') {
       const card = document.createElement('article');
       card.className = 'testimonial-card dynamic-item';
-      card.innerHTML = `<p>"${t.message}"</p><strong>— ${t.name}</strong>`;
+      card.innerHTML = `<p>"${escapeHTML(t.message)}"</p><strong>— ${escapeHTML(t.name)}</strong>`;
       container.appendChild(card);
     }
   });
@@ -336,9 +353,12 @@ function renderAdminPage() {
   const dashboard = document.getElementById('admin-dashboard');
   if (!loginBox || !dashboard) return;
 
-  if (sessionStorage.getItem('aurora_admin_unlocked') === 'true') {
+  if (state.isAdminAuthenticated) {
     loginBox.classList.add('hidden');
     dashboard.classList.remove('hidden');
+  } else {
+    loginBox.classList.remove('hidden');
+    dashboard.classList.add('hidden');
   }
 
   const lessonsAdmin = document.getElementById('admin-lessons-list');
@@ -346,7 +366,7 @@ function renderAdminPage() {
   state.lessons.forEach(lesson => {
     const row = document.createElement('div');
     row.className = 'admin-row';
-    row.innerHTML = `<span><strong>${lesson.title}</strong> (${lesson.category})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
+    row.innerHTML = `<span><strong>${escapeHTML(lesson.title)}</strong> (${escapeHTML(lesson.category)})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
     row.querySelector('button').addEventListener('click', async () => {
       if (confirm(`Remover "${lesson.title}" do site para todos?`)) {
         await db.from('lessons').delete().eq('id', lesson.id);
@@ -363,7 +383,7 @@ function renderAdminPage() {
     state.materials.forEach(mat => {
       const row = document.createElement('div');
       row.className = 'admin-row';
-      row.innerHTML = `<span><strong>${mat.title}</strong> (${mat.category})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
+      row.innerHTML = `<span><strong>${escapeHTML(mat.title)}</strong> (${escapeHTML(mat.category)})</span><button type="button" class="btn btn-ghost" style="color:#dc2626;padding:0.2rem 0.5rem;">Excluir</button>`;
       row.querySelector('button').addEventListener('click', async () => {
         if (confirm(`Remover material "${mat.title}"?`)) {
           await db.from('materials').delete().eq('id', mat.id);
@@ -382,7 +402,7 @@ function renderAdminPage() {
     row.className = 'admin-row';
     row.style.flexDirection = 'column';
     row.style.alignItems = 'flex-start';
-    row.innerHTML = `<strong>${u.name} (CPF: ${u.cpf})</strong><small>${u.city} • Origem: ${u.source} • ${u.email}</small>`;
+    row.innerHTML = `<strong>${escapeHTML(u.name)} (CPF: ${escapeHTML(u.cpf)})</strong><small>${escapeHTML(u.city)} • Origem: ${escapeHTML(u.source)} • ${escapeHTML(u.email)}</small>`;
     visitorsAdmin.appendChild(row);
   });
 
@@ -393,7 +413,8 @@ function renderAdminPage() {
     row.className = 'admin-row';
     row.style.flexDirection = 'column';
     row.style.alignItems = 'flex-start';
-    row.innerHTML = `<strong>${entry.student} — ${entry.lesson_title}</strong><small>${(entry.answers || []).join(' | ')}</small>`;
+    const joinedAnswers = (entry.answers || []).map(a => escapeHTML(a)).join(' | ');
+    row.innerHTML = `<strong>${escapeHTML(entry.student)} — ${escapeHTML(entry.lesson_title)}</strong><small>${joinedAnswers}</small>`;
     respAdmin.appendChild(row);
   });
 }
@@ -460,7 +481,12 @@ function setupGlobalEvents() {
       password: document.getElementById('reg-password').value
     };
 
-    const { data, error } = await db.from('students').insert([newUser]).select().single();
+    const { data, error } = await db
+      .from('students')
+      .insert([newUser])
+      .select('name, cpf, birth, city, email, source')
+      .single();
+
     if (error) {
       showAuthAlert('E-mail ou CPF já cadastrado no sistema.');
       return;
@@ -474,23 +500,22 @@ function setupGlobalEvents() {
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const idInput = document.getElementById('login-identifier').value.trim().toLowerCase();
-    const cpfFormatted = maskCPF(idInput);
+    const identifier = idInput.includes('@') ? idInput : maskCPF(idInput);
     const pass = document.getElementById('login-password').value;
 
-    const { data } = await db
-      .from('students')
-      .select('*')
-      .or(`email.eq.${idInput},cpf.eq.${cpfFormatted}`)
-      .eq('password', pass)
-      .maybeSingle();
+    const { data, error } = await db.rpc('login_student', {
+      p_identifier: identifier,
+      p_password: pass
+    });
 
-    if (!data) {
+    const student = data && data[0];
+    if (error || !student) {
       showAuthAlert('E-mail/CPF ou senha incorretos.');
       return;
     }
 
-    state.currentUser = data;
-    localStorage.setItem('aurora_current_user', JSON.stringify(data));
+    state.currentUser = student;
+    localStorage.setItem('aurora_current_user', JSON.stringify(student));
     window.location.href = 'cursos.html';
   });
 
@@ -580,17 +605,21 @@ function setupGlobalEvents() {
 
   document.getElementById('admin-login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (document.getElementById('admin-pin-input').value === 'aurora2026') {
-      sessionStorage.setItem('aurora_admin_unlocked', 'true');
-      await loadCloudData();
-      renderAdminPage();
-    } else {
-      alert('Senha incorreta.');
+    const email = document.getElementById('admin-email-input').value.trim();
+    const password = document.getElementById('admin-pin-input').value;
+
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      alert('E-mail ou senha incorretos.');
+      return;
     }
+
+    await loadCloudData();
+    renderAdminPage();
   });
 
-  document.getElementById('admin-logout-btn')?.addEventListener('click', () => {
-    sessionStorage.removeItem('aurora_admin_unlocked');
+  document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
+    await db.auth.signOut();
     location.reload();
   });
 
@@ -626,5 +655,3 @@ function setupGlobalEvents() {
     alert('Novo material publicado na nuvem para todos!');
   });
 }
-
-
