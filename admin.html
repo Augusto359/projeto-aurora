@@ -113,6 +113,14 @@
                 <label for="mat-link">Link Externo / PDF (Opcional)</label>
                 <input type="url" id="mat-link" placeholder="https://drive.google.com/...">
               </div>
+              <div class="form-group">
+                <label for="mat-file-1">Enviar Imagem 1 (Opcional)</label>
+                <input type="file" id="mat-file-1" accept="image/*">
+              </div>
+              <div class="form-group">
+                <label for="mat-file-2">Enviar Imagem 2 (Opcional)</label>
+                <input type="file" id="mat-file-2" accept="image/*">
+              </div>
               <div class="form-group full-width">
                 <label for="mat-summary">Resumo curto (aparece no card) *</label>
                 <input type="text" id="mat-summary" required placeholder="Ex: Passo a passo para separar gastos pessoais e do negócio.">
@@ -121,7 +129,7 @@
                 <label for="mat-content">Conteúdo Completo do Material *</label>
                 <textarea id="mat-content" rows="5" required placeholder="Escreva aqui o texto completo do material de estudo..."></textarea>
               </div>
-              <button type="submit" class="btn btn-purple full-width">Publicar Material de Estudo</button>
+              <button type="submit" id="publish-material-btn" class="btn btn-purple full-width">Publicar Material de Estudo</button>
             </form>
           </div>
 

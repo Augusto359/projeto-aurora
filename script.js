@@ -1,5 +1,6 @@
 const SUPABASE_URL = 'https://mnafzxskxnaadihumwlf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_sZ64nO3c-xBjBY9O2muc2g_iLuXUuXQ';
+const MATERIALS_BUCKET = 'materials-images';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let state = {
@@ -24,6 +25,31 @@ function escapeHTML(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function isSafeImageSrc(src) {
+  if (!src) return false;
+  const trimmed = src.trim();
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  if (/^\.?\/?assets\/img\/[\w\-./%]+$/i.test(trimmed)) return true;
+  return false;
+}
+
+async function uploadMaterialImage(file) {
+  if (!file) return '';
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filePath = `guides/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${cleanName}`;
+
+  const { error: uploadError } = await db.storage
+    .from(MATERIALS_BUCKET)
+    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+  if (uploadError) {
+    throw new Error(`Falha ao enviar imagem "${file.name}": ${uploadError.message}`);
+  }
+
+  const { data } = db.storage.from(MATERIALS_BUCKET).getPublicUrl(filePath);
+  return data?.publicUrl || '';
 }
 
 function maskCPF(value) {
@@ -268,6 +294,7 @@ function renderCursosPage() {
     commentsList.appendChild(div);
   });
 }
+
 function renderMaterialsPage() {
   const grid = document.getElementById('materials-grid');
   if (!grid) return;
@@ -297,7 +324,35 @@ function renderMaterialsPage() {
       document.getElementById('reader-category').textContent = mat.category;
       document.getElementById('reader-title').textContent = mat.title;
       document.getElementById('reader-summary').textContent = mat.summary;
-      document.getElementById('reader-body').textContent = mat.content;
+
+      const readerBody = document.getElementById('reader-body');
+      readerBody.textContent = mat.content;
+
+      const existingGallery = document.getElementById('reader-images-gallery');
+      if (existingGallery) existingGallery.remove();
+
+      const imgs = [mat.image_url_1, mat.image_url_2].filter(isSafeImageSrc);
+      if (imgs.length > 0) {
+        const gallery = document.createElement('div');
+        gallery.id = 'reader-images-gallery';
+        gallery.style.display = 'grid';
+        gallery.style.gridTemplateColumns = imgs.length > 1 ? 'repeat(auto-fit, minmax(200px, 1fr))' : '1fr';
+        gallery.style.gap = '0.75rem';
+        gallery.style.marginTop = '1rem';
+
+        imgs.forEach((src) => {
+          const imgEl = document.createElement('img');
+          imgEl.src = src;
+          imgEl.alt = mat.title;
+          imgEl.style.width = '100%';
+          imgEl.style.maxHeight = '280px';
+          imgEl.style.objectFit = 'cover';
+          imgEl.style.borderRadius = '10px';
+          gallery.appendChild(imgEl);
+        });
+
+        readerBody.insertAdjacentElement('afterend', gallery);
+      }
 
       const linkBox = document.getElementById('reader-link-box');
       const linkEl = document.getElementById('reader-external-link');
@@ -642,16 +697,44 @@ function setupGlobalEvents() {
 
   document.getElementById('new-material-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    await db.from('materials').insert([{
-      title: document.getElementById('mat-title').value.trim(),
-      category: document.getElementById('mat-cat').value,
-      external_link: document.getElementById('mat-link').value.trim(),
-      summary: document.getElementById('mat-summary').value.trim(),
-      content: document.getElementById('mat-content').value.trim()
-    }]);
-    e.target.reset();
-    await loadCloudData();
-    renderAll();
-    alert('Novo material publicado na nuvem para todos!');
+    const submitBtn = document.getElementById('publish-material-btn');
+    const file1 = document.getElementById('mat-file-1')?.files?.[0] || null;
+    const file2 = document.getElementById('mat-file-2')?.files?.[0] || null;
+
+    try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviando imagens e publicando...';
+      }
+
+      const imageUrl1 = await uploadMaterialImage(file1);
+      const imageUrl2 = await uploadMaterialImage(file2);
+
+      const { error } = await db.from('materials').insert([{
+        title: document.getElementById('mat-title').value.trim(),
+        category: document.getElementById('mat-cat').value,
+        external_link: document.getElementById('mat-link').value.trim(),
+        image_url_1: imageUrl1,
+        image_url_2: imageUrl2,
+        summary: document.getElementById('mat-summary').value.trim(),
+        content: document.getElementById('mat-content').value.trim()
+      }]);
+
+      if (error) {
+        throw new Error(`Erro ao salvar material: ${error.message}`);
+      }
+
+      e.target.reset();
+      await loadCloudData();
+      renderAll();
+      alert('Novo material publicado na nuvem para todos!');
+    } catch (err) {
+      alert(err.message || 'Erro ao publicar material.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publicar Material de Estudo';
+      }
+    }
   });
 }
